@@ -200,6 +200,10 @@ describe("Smoke Tests: Python ↔ TypeScript Equivalence", () => {
       verifyEquivalence("print(abs(0))")
     })
 
+    it("round() uses ties to even for positive and negative inputs", () => {
+      verifyEquivalence("print(round(-1.5), round(2.5), round(1.25, 1), round(-35, -1))")
+    })
+
     it("min() and max()", () => {
       verifyEquivalence("print(min(1, 2, 3))")
       verifyEquivalence("print(max(1, 2, 3))")

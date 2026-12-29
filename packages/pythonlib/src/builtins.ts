@@ -427,14 +427,30 @@ export function any(iterable: Iterable<unknown>): boolean {
 export function round(number: number, ndigits?: number): number {
   if (ndigits === undefined || ndigits === 0) {
     const rounded = Math.round(number)
-    if (Math.abs(number % 1) === 0.5) {
-      return rounded % 2 === 0 ? rounded : rounded - Math.sign(number)
-    }
-    return rounded
+    // Math.round always picks the higher neighbor at a tie, even for negatives.
+    if (Math.abs(number % 1) === 0.5 && rounded % 2 !== 0) return rounded - 1
+    return ndigits === undefined && rounded === 0 ? 0 : rounded
   }
 
-  const factor = Math.pow(10, ndigits)
-  return Math.round(number * factor) / factor
+  // Outside the decimal range of a double, rounding leaves the value unchanged
+  // or produces a signed zero. Bound the power of ten before constructing it.
+  if (!Number.isFinite(number) || ndigits > 323) return number
+  if (ndigits < -308) return Math.sign(number) * 0
+
+  // Scale the exact binary fraction. Floating-point multiplication can create
+  // a false tie, for example 2.675 * 100 rounds to exactly 267.5.
+  const [whole = "0", fraction = ""] = Math.abs(number).toString(2).split(".")
+  const scale = 10n ** BigInt(Math.abs(ndigits))
+  const numerator = BigInt(`0b${whole}${fraction}`) * (ndigits > 0 ? scale : 1n)
+  const denominator = (1n << BigInt(fraction.length)) * (ndigits < 0 ? scale : 1n)
+  const twiceRemainder = 2n * (numerator % denominator)
+  let rounded = numerator / denominator
+  if (twiceRemainder > denominator || (twiceRemainder === denominator && rounded % 2n === 1n)) {
+    rounded++
+  }
+
+  // Convert back to a number only after applying the decimal exponent.
+  return Math.sign(number) * Number(`${rounded.toString()}e${String(-ndigits)}`)
 }
 
 /**
