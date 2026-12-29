@@ -555,6 +555,35 @@ describe("Runtime Library", () => {
         expect(round(3.14159, 2)).toBe(3.14)
         expect(round(1234.5, -2)).toBe(1200)
       })
+
+      it("rounds ties to the nearest even integer on either side of zero", () => {
+        expect(round(-1.5)).toBe(-2)
+        expect(round(-2.5, 0)).toBe(-2)
+        expect(round(2.5)).toBe(2)
+        expect(round(3.5, 0)).toBe(4)
+        expect(round(-0.5)).toBe(0)
+      })
+
+      it("rounds halfway cases to even at the requested precision", () => {
+        expect(round(1.25, 1)).toBe(1.2)
+        expect(round(-1.25, 1)).toBe(-1.2)
+        expect(round(-1.75, 1)).toBe(-1.8)
+        expect(round(25, -1)).toBe(20)
+        expect(round(-25, -1)).toBe(-20)
+        expect(round(-35, -1)).toBe(-40)
+      })
+
+      it("distinguishes values just below and above a decimal midpoint", () => {
+        expect(round(2.675, 2)).toBe(2.67)
+        expect(round(2.6750000000000003, 2)).toBe(2.68)
+      })
+
+      it("avoids overflow when scaling finite inputs", () => {
+        expect(round(1e308, 4)).toBe(1e308)
+        expect(round(1e-320, 321)).toBe(1e-320)
+        expect(round(1.25, 1000)).toBe(1.25)
+        expect(round(1.25, -1000)).toBe(0)
+      })
     })
 
     describe("divMod()", () => {
